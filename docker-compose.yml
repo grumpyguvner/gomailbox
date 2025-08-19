@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gomailbox-postgres
+    environment:
+      POSTGRES_DB: maildb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations/001_initial_schema.up.sql:/docker-entrypoint-initdb.d/01_initial_schema.sql:ro
+      - ./migrations/003_add_webhooks.sql:/docker-entrypoint-initdb.d/02_webhooks.sql:ro
+      - ./migrations/999_permissions.sql:/docker-entrypoint-initdb.d/99_permissions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  dovecot:
+    image: dovecot/dovecot:2.3
+    container_name: gomailbox-dovecot
+    ports:
+      - "143:143"   # IMAP
+      - "993:993"   # IMAPS
+      - "587:587"   # Submission
+      - "24:24"     # LMTP
+      - "9900:9900" # Doveadm HTTP
+    volumes:
+      - ./configs/dovecot:/etc/dovecot
+      - vmail_data:/var/vmail
+    environment:
+      - DOVECOT_VMAIL_UID=1000
+      - DOVECOT_VMAIL_GID=1000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: gomailbox-mailhog
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI
+    environment:
+      - MH_SMTP_BIND_ADDR=0.0.0.0:1025
+
+volumes:
+  postgres_data:
+  vmail_data:

@@ -1,0 +1,50 @@
+# Development Configuration
+# This configuration is for development only - DO NOT use in production
+
+environment: development
+development_mode: true
+
+server:
+  port: 8080
+  tlsEnabled: false
+  rateLimit: 100
+  maxFileSize: 52428800
+
+database:
+  host: localhost
+  port: 5432
+  user: app_writer
+  # Password will use development default
+  dbname: maildb
+  sslmode: disable  # OK for local development
+
+dovecot:
+  doveadmURL: http://localhost:9900
+  # API key will use development default
+  submissionHost: localhost
+  submissionPort: 587
+  lmtpHost: localhost
+  lmtpPort: 24
+
+jwt:
+  # Secret will use development default
+  expirationHours: 24
+
+mail:
+  defaultQuota: 10737418240
+  maxMessageSize: 52428800
+  maxRecipients: 100
+  retryAttempts: 3
+  retryDelay: 60
+
+cleanup:
+  retentionDays: 30
+  runInterval: 24
+
+# CORS for development - allows localhost
+cors:
+  allowedOrigins: []  # Empty = localhost only in dev mode
+  allowedMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+  allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"]
+  allowCredentials: true
+  maxAge: 86400

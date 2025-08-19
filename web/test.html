@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoMailbox - API Test Interface</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto p-8">
+        <h1 class="text-3xl font-bold text-gray-800 mb-8">GoMailbox API Test Interface</h1>
+        
+        <!-- Status -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">System Status</h2>
+            <button onclick="checkHealth()" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">Check Health</button>
+            <div id="health-status" class="mt-4"></div>
+        </div>
+
+        <!-- Create Domain -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Create Domain</h2>
+            <input type="text" id="domain-name" placeholder="example.com" class="border px-3 py-2 rounded w-full mb-4">
+            <button onclick="createDomain()" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Create Domain</button>
+            <div id="domain-result" class="mt-4"></div>
+        </div>
+
+        <!-- Create User -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Create User</h2>
+            <input type="text" id="user-domain" placeholder="Domain ID" class="border px-3 py-2 rounded w-full mb-2">
+            <input type="text" id="user-username" placeholder="Username" class="border px-3 py-2 rounded w-full mb-2">
+            <input type="password" id="user-password" placeholder="Password" class="border px-3 py-2 rounded w-full mb-4">
+            <button onclick="createUser()" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Create User</button>
+            <div id="user-result" class="mt-4"></div>
+        </div>
+
+        <!-- Send Email -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Send Test Email</h2>
+            <input type="email" id="email-from" placeholder="From: user@example.com" class="border px-3 py-2 rounded w-full mb-2">
+            <input type="email" id="email-to" placeholder="To: recipient@example.com" class="border px-3 py-2 rounded w-full mb-2">
+            <input type="text" id="email-subject" placeholder="Subject" class="border px-3 py-2 rounded w-full mb-2">
+            <textarea id="email-body" placeholder="Message body" class="border px-3 py-2 rounded w-full mb-4" rows="4"></textarea>
+            <button onclick="sendEmail()" class="bg-purple-500 text-white px-4 py-2 rounded hover:bg-purple-600">Send Email</button>
+            <div id="email-result" class="mt-4"></div>
+        </div>
+
+        <!-- List Domains -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Domains</h2>
+            <button onclick="listDomains()" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">List Domains</button>
+            <div id="domains-list" class="mt-4"></div>
+        </div>
+
+        <!-- List Users -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold mb-4">Users</h2>
+            <button onclick="listUsers()" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">List Users</button>
+            <div id="users-list" class="mt-4"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api/v1';
+
+        async function checkHealth() {
+            try {
+                const response = await fetch('/health/ready');
+                const data = await response.json();
+                document.getElementById('health-status').innerHTML = 
+                    `<div class="bg-green-100 p-3 rounded text-green-700">Status: ${data.status}</div>`;
+            } catch (error) {
+                document.getElementById('health-status').innerHTML = 
+                    `<div class="bg-red-100 p-3 rounded text-red-700">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function createDomain() {
+            const name = document.getElementById('domain-name').value;
+            if (!name) {
+                alert('Please enter a domain name');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/domains`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name})
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('domain-result').innerHTML = 
+                        `<div class="bg-green-100 p-3 rounded text-green-700">Created domain: ${data.name} (ID: ${data.id})</div>`;
+                    listDomains();
+                } else {
+                    document.getElementById('domain-result').innerHTML = 
+                        `<div class="bg-red-100 p-3 rounded text-red-700">Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('domain-result').innerHTML = 
+                    `<div class="bg-red-100 p-3 rounded text-red-700">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function createUser() {
+            const domain_id = parseInt(document.getElementById('user-domain').value);
+            const username = document.getElementById('user-username').value;
+            const password = document.getElementById('user-password').value;
+            
+            if (!domain_id || !username || !password) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/users`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({domain_id, username, password})
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('user-result').innerHTML = 
+                        `<div class="bg-green-100 p-3 rounded text-green-700">Created user: ${data.username} (ID: ${data.id})</div>`;
+                    listUsers();
+                } else {
+                    document.getElementById('user-result').innerHTML = 
+                        `<div class="bg-red-100 p-3 rounded text-red-700">Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('user-result').innerHTML = 
+                    `<div class="bg-red-100 p-3 rounded text-red-700">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function sendEmail() {
+            const from = document.getElementById('email-from').value;
+            const to = document.getElementById('email-to').value;
+            const subject = document.getElementById('email-subject').value;
+            const body = document.getElementById('email-body').value;
+            
+            if (!from || !to || !subject || !body) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/send`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        from,
+                        to: [to],
+                        subject,
+                        text: body
+                    })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('email-result').innerHTML = 
+                        `<div class="bg-green-100 p-3 rounded text-green-700">Email sent! Queue ID: ${data.queue_id}<br>Check MailHog at <a href="http://localhost:8025" target="_blank" class="underline">http://localhost:8025</a></div>`;
+                } else {
+                    document.getElementById('email-result').innerHTML = 
+                        `<div class="bg-red-100 p-3 rounded text-red-700">Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('email-result').innerHTML = 
+                    `<div class="bg-red-100 p-3 rounded text-red-700">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function listDomains() {
+            try {
+                const response = await fetch(`${API_BASE}/domains`);
+                const data = await response.json();
+                
+                if (data.length === 0) {
+                    document.getElementById('domains-list').innerHTML = 
+                        '<div class="text-gray-500">No domains yet</div>';
+                } else {
+                    const html = data.map(d => 
+                        `<div class="border-b py-2">
+                            <strong>${d.name}</strong> (ID: ${d.id}, Status: ${d.status})
+                        </div>`
+                    ).join('');
+                    document.getElementById('domains-list').innerHTML = html;
+                }
+            } catch (error) {
+                document.getElementById('domains-list').innerHTML = 
+                    `<div class="bg-red-100 p-3 rounded text-red-700">Error: ${error.message}</div>`;
+            }
+        }
+
+        async function listUsers() {
+            try {
+                const response = await fetch(`${API_BASE}/users`);
+                const data = await response.json();
+                
+                if (data.length === 0) {
+                    document.getElementById('users-list').innerHTML = 
+                        '<div class="text-gray-500">No users yet</div>';
+                } else {
+                    const html = data.map(u => 
+                        `<div class="border-b py-2">
+                            <strong>${u.username}</strong> (ID: ${u.id}, Domain: ${u.domain_id}, Active: ${u.is_active})
+                        </div>`
+                    ).join('');
+                    document.getElementById('users-list').innerHTML = html;
+                }
+            } catch (error) {
+                document.getElementById('users-list').innerHTML = 
+                    `<div class="bg-red-100 p-3 rounded text-red-700">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Load initial data
+        checkHealth();
+        listDomains();
+        listUsers();
+    </script>
+</body>
+</html>
